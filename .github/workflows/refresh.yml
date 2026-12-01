@@ -1,0 +1,62 @@
+name: Termine aktualisieren
+
+# Läuft NUR auf Knopfdruck (Button in der App oder "Run workflow" auf GitHub) – kein Zeitplan.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prompt vorbereiten
+        id: p
+        run: |
+          {
+            echo "prompt<<PROMPT_EOF"
+            sed "s/__TODAY__/$(TZ=Europe/Berlin date +%Y-%m-%d)/" scripts/refresh-prompt.md
+            echo "PROMPT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Termine mit Claude (Sonnet) recherchieren
+        uses: anthropics/claude-code-action@v1
+        with:
+          # Eines von beiden als Repository-Secret hinterlegen:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: ${{ steps.p.outputs.prompt }}
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --max-turns 60
+            --allowedTools "WebSearch,WebFetch,Read,Edit,Write,Bash(node --check data.js)"
+
+      - name: Datei prüfen
+        run: node --check data.js
+
+      - name: Änderungen speichern
+        run: |
+          git config user.name "sport-radar-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.js
+          git diff --cached --quiet && echo "Keine Änderungen" || git commit -m "Termine aktualisiert ($(TZ=Europe/Berlin date +%d.%m.%Y))"
+          git push
+
+  deploy:
+    needs: update
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

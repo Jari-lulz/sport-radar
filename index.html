@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sport Radar</title>
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sport Radar">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#0f1115; --card:#181b22; --card2:#1f232c; --line:#2a2f3a; --text:#eef0f4; --muted:#9aa1ae;
+  --accent:#ffb020; --cs:#f5a524; --fb:#22c55e; --box:#ef4444; --mma:#8b5cf6; --free:#22c55e; --alt:#64748b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:rgba(15,17,21,.94);backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:20px;letter-spacing:.2px}
+h1 span{color:var(--accent)}
+.tz{color:var(--muted);font-size:12px;margin-top:2px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+main{padding:12px 16px calc(env(safe-area-inset-bottom) + 24px);max-width:640px;margin:0 auto}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.calhead b{font-size:16px}
+.nav{background:var(--card2);border:1px solid var(--line);color:var(--text);width:36px;height:36px;border-radius:10px;font-size:18px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.wd{text-align:center;color:var(--muted);font-size:11px;padding:2px 0}
+.day{aspect-ratio:1/1.05;border-radius:9px;background:transparent;border:1px solid transparent;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;font-size:13px;cursor:pointer;min-width:0}
+.day.out{visibility:hidden}
+.day.past{color:#5b6270}
+.day.today{border-color:var(--accent)}
+.day.sel{background:var(--text);color:var(--bg)}
+.dots{display:flex;gap:2px;margin-top:4px;flex-wrap:wrap;justify-content:center;max-width:90%}
+.dot{width:6px;height:6px;border-radius:50%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:11px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.listhead{scroll-margin-top:150px;display:flex;justify-content:space-between;align-items:center;margin:18px 2px 8px}
+.listhead h2{font-size:15px;margin:0}
+.link{background:none;border:0;color:var(--accent);font-size:13px;cursor:pointer;padding:4px}
+.dayhdr{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px;margin:16px 2px 6px}
+.ev{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.ev.top{box-shadow:0 0 0 1px rgba(255,176,32,.35) inset}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.time small{font-weight:400;color:var(--muted)}
+.cd{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--card2);color:var(--text);white-space:nowrap}
+.cd.soon{background:var(--accent);color:#1a1200}
+.title{font-weight:650;margin:4px 0 2px;font-size:15.5px}
+.sub{color:var(--muted);font-size:13px}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.tag{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--card2);color:var(--muted)}
+.tag.cat{color:var(--c)}
+a.tv{font-size:12.5px;padding:4px 9px;border-radius:7px;background:rgba(34,197,94,.14);color:#4ade80;text-decoration:none;font-weight:600}
+.alt{font-size:12.5px;padding:4px 9px;border-radius:7px;background:rgba(100,116,139,.2);color:#cbd5e1}
+a.info{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.refresh{border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 11px;border-radius:10px;font-size:13px;cursor:pointer}
+.refresh:disabled{opacity:.6}
+.status{margin-top:8px;font-size:12.5px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--text)}
+.status button{background:none;border:0;color:var(--accent);font-size:12.5px;padding:0 0 0 6px;cursor:pointer}
+footer{color:var(--muted);font-size:11.5px;text-align:center;margin-top:24px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar"><h1>Sport<span>Radar</span></h1><button class="refresh" id="refresh" aria-label="Termine aktualisieren">🔄 Aktualisieren</button></div>
+  <div class="status" id="status" hidden></div>
+  <div class="tz">Alle Zeiten in deutscher Zeit (<span id="tzname">MEZ</span>)</div>
+  <div class="chips" id="chips"></div>
+</header>
+<main>
+  <section class="cal" aria-label="Monatsübersicht">
+    <div class="calhead">
+      <button class="nav" id="prev" aria-label="Vorheriger Monat">‹</button>
+      <b id="month"></b>
+      <button class="nav" id="next" aria-label="Nächster Monat">›</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--cs)"></i>CS2 Major</span>
+      <span><i style="background:var(--fb)"></i>Fußball</span>
+      <span><i style="background:var(--box)"></i>Boxen</span>
+      <span><i style="background:var(--mma)"></i>MMA</span>
+    </div>
+  </section>
+  <div class="listhead"><h2 id="listtitle">Demnächst</h2><button class="link" id="reset" hidden>Alle anzeigen</button></div>
+  <div id="list"></div>
+  <footer id="foot"></footer>
+</main>
+<script src="data.js"></script>
+<script>
+(() => {
+  const TZ = "Europe/Berlin";
+  const CATS = { all:{n:"Alle"}, cs:{n:"CS2 Major",c:"var(--cs)",e:"🎮"}, fb:{n:"Fußball",c:"var(--fb)",e:"⚽"}, box:{n:"Boxen",c:"var(--box)",e:"🥊"}, mma:{n:"MMA",c:"var(--mma)",e:"🥋"} };
+  const ev = (window.SPORT_EVENTS||[]).map(e => ({...e, d:new Date(e.start)})).sort((a,b)=>a.d-b.d);
+
+  // Datum als YYYY-MM-DD in deutscher Zeit
+  const keyFmt = new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"});
+  const dkey = d => keyFmt.format(d);
+  const timeFmt = new Intl.DateTimeFormat("de-DE",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
+  const dayFmt = new Intl.DateTimeFormat("de-DE",{timeZone:TZ,weekday:"long",day:"numeric",month:"long"});
+  const monFmt = new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric",timeZone:"UTC"});
+  const tzShort = d => (new Intl.DateTimeFormat("de-DE",{timeZone:TZ,timeZoneName:"short"}).formatToParts(d).find(p=>p.type==="timeZoneName")||{}).value || "";
+  const daysBetween = (a,b) => Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/864e5);
+
+  let state = { cat: localGet("cat") || "all", sel: null };
+  const now = () => new Date();
+  const todayKey = () => dkey(now());
+  let [vy, vm] = todayKey().split("-").map(Number);
+
+  function localGet(k){ try{ return localStorage.getItem("sr_"+k);}catch(e){return null} }
+  function localSet(k,v){ try{ localStorage.setItem("sr_"+k,v);}catch(e){} }
+
+  function countdown(e){
+    const t = todayKey(), k = dkey(e.d);
+    const n = daysBetween(t,k);
+    if (e.time !== false && now() >= e.d && now() - e.d < 3*3600e3) return {txt:"Läuft gerade", soon:true};
+    if (n < 0) return {txt:"vorbei", soon:false};
+    if (n === 0) return {txt:"Heute", soon:true};
+    if (n === 1) return {txt:"Morgen", soon:true};
+    return {txt:`in ${n} Tagen`, soon:n<=3};
+  }
+
+  function filtered(){ return ev.filter(e => state.cat==="all" || e.cat===state.cat); }
+
+  function renderChips(){
+    const el = document.getElementById("chips"); el.innerHTML = "";
+    for (const [k,v] of Object.entries(CATS)){
+      const b = document.createElement("button");
+      b.className="chip"; b.textContent = (v.e? v.e+" ":"")+v.n; b.setAttribute("aria-pressed", state.cat===k);
+      b.onclick = () => { state.cat=k; localSet("cat",k); render(); };
+      el.appendChild(b);
+    }
+  }
+
+  function renderCal(){
+    document.getElementById("month").textContent = monFmt.format(new Date(Date.UTC(vy,vm-1,1)));
+    const g = document.getElementById("grid"); g.innerHTML = "";
+    ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(w=>{const d=document.createElement("div");d.className="wd";d.textContent=w;g.appendChild(d);});
+    const first = new Date(Date.UTC(vy,vm-1,1));
+    const offset = (first.getUTCDay()+6)%7;
+    const dim = new Date(Date.UTC(vy,vm,0)).getUTCDate();
+    const byDay = {};
+    for (const e of filtered()) (byDay[dkey(e.d)] ||= []).push(e);
+    const t = todayKey();
+    for (let i=0;i<offset;i++){const d=document.createElement("div");d.className="day out";g.appendChild(d);}
+    for (let day=1; day<=dim; day++){
+      const k = `${vy}-${String(vm).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+      const b = document.createElement("button");
+      b.className = "day" + (k===t?" today":"") + (k<t?" past":"") + (state.sel===k?" sel":"");
+      b.innerHTML = `<span>${day}</span>`;
+      const list = byDay[k]||[];
+      if (list.length){
+        const dots = document.createElement("div"); dots.className="dots";
+        list.slice(0,4).forEach(e=>{const s=document.createElement("span");s.className="dot";s.style.background=CATS[e.cat].c;dots.appendChild(s);});
+        b.appendChild(dots);
+        b.setAttribute("aria-label", `${day}. – ${list.length} Event(s)`);
+      }
+      b.onclick = () => { state.sel = state.sel===k ? null : k; render(); if(state.sel) document.querySelector(".listhead").scrollIntoView({behavior:"smooth",block:"start"}); };
+      g.appendChild(b);
+    }
+  }
+
+  function card(e){
+    const c = CATS[e.cat], cd = countdown(e);
+    let time;
+    if (e.time === false) time = `Uhrzeit offen`;
+    else time = `${e.approx?"ca. ":""}${timeFmt.format(e.d)} Uhr <small>${tzShort(e.d)}</small>`;
+    const tv = e.free
+      ? `<a class="tv" href="${e.free.url}" target="_blank" rel="noopener">📺 ${e.free.name}</a>` + (e.free2?`<a class="tv" href="${e.free2.url}" target="_blank" rel="noopener">▶ ${e.free2.name}</a>`:"")
+      : `<span class="alt">📡 Alternative Medien</span>`;
+    const div = document.createElement("article");
+    div.className = "ev"+(e.top?" top":""); div.style.setProperty("--c", c.c);
+    div.innerHTML = `
+      <div class="row"><div class="time">${time}</div><div class="cd${cd.soon?" soon":""}">${cd.txt}</div></div>
+      <div class="title">${e.top?"⭐ ":""}${e.title}</div>
+      <div class="sub">${e.sub||""}</div>
+      <div class="meta"><span class="tag cat">${c.e} ${c.n}</span>${tv}${e.info?`<a class="info" href="${e.info}" target="_blank" rel="noopener">Spielplan ↗</a>`:""}</div>`;
+    return div;
+  }
+
+  function renderList(){
+    const el = document.getElementById("list"); el.innerHTML = "";
+    const t = todayKey();
+    let items = filtered();
+    if (state.sel){
+      items = items.filter(e => dkey(e.d)===state.sel);
+      document.getElementById("listtitle").textContent = dayFmt.format(new Date(state.sel+"T12:00:00Z"));
+      document.getElementById("reset").hidden = false;
+    } else {
+      items = items.filter(e => dkey(e.d) >= t);
+      document.getElementById("listtitle").textContent = "Demnächst";
+      document.getElementById("reset").hidden = true;
+    }
+    if (!items.length){ el.innerHTML = `<div class="empty">Keine Events ${state.sel?"an diesem Tag":"geplant"}.</div>`; return; }
+    let last = "";
+    for (const e of items){
+      const k = dkey(e.d);
+      if (!state.sel && k !== last){
+        const h = document.createElement("div"); h.className="dayhdr";
+        const n = daysBetween(t,k);
+        h.textContent = (n===0?"Heute · ":n===1?"Morgen · ":"") + dayFmt.format(e.d);
+        el.appendChild(h); last = k;
+      }
+      el.appendChild(card(e));
+    }
+  }
+
+  function render(){ renderChips(); renderCal(); renderList(); }
+
+  document.getElementById("prev").onclick = () => { vm--; if(vm<1){vm=12;vy--;} render(); };
+  document.getElementById("next").onclick = () => { vm++; if(vm>12){vm=1;vy++;} render(); };
+  document.getElementById("reset").onclick = () => { state.sel=null; render(); };
+  document.getElementById("tzname").textContent = tzShort(now());
+  document.getElementById("foot").innerHTML =
+    `Stand der Daten: ${new Date((window.SPORT_DATA_UPDATED||"")+"T12:00:00Z").toLocaleDateString("de-DE")}<br>` +
+    `Termine und Uhrzeiten können sich ändern. „Alternative Medien“ = nicht im Free-TV.<br>⭐ = Top-Spiel`;
+
+  // ---------- Aktualisieren auf Knopfdruck ----------
+  // Startet den GitHub-Workflow "refresh.yml" (Claude Sonnet recherchiert neu und veröffentlicht die Seite).
+  // Der GitHub-Token (fine-grained, nur dieses Repo, Recht "Actions: Read and write") wird nur auf diesem Gerät gespeichert.
+  const repo = (() => {
+    const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+    const name = location.pathname.split("/").filter(Boolean)[0];
+    return m && name ? `${m[1]}/${name}` : (localGet("repo") || "");
+  })();
+  const statusEl = document.getElementById("status"), btn = document.getElementById("refresh");
+  const setStatus = (html) => { statusEl.hidden = !html; statusEl.innerHTML = html || ""; };
+  const gh = (path, opt={}) => fetch(`https://api.github.com/repos/${repo}${path}`, {...opt,
+    headers:{Accept:"application/vnd.github+json", Authorization:`Bearer ${localGet("token")}`, ...(opt.headers||{})}});
+
+  async function startRefresh(){
+    if (!repo){ setStatus("Aktualisieren funktioniert nur in der veröffentlichten Version (GitHub Pages)."); return; }
+    let token = localGet("token");
+    if (!token){
+      token = prompt("Einmalig: GitHub-Token einfügen (fine-grained, nur Repo „" + repo + "“, Recht „Actions: Read and write“). Er bleibt nur auf diesem Gerät.");
+      if (!token) return;
+      localSet("token", token.trim());
+    }
+    btn.disabled = true;
+    setStatus("⏳ Starte Aktualisierung …");
+    const since = new Date(Date.now() - 60e3).toISOString();
+    const r = await gh("/actions/workflows/refresh.yml/dispatches", {method:"POST", body:JSON.stringify({ref:"main"})}).catch(()=>null);
+    if (!r || r.status !== 204){
+      btn.disabled = false;
+      if (r && (r.status === 401 || r.status === 403 || r.status === 404)){
+        setStatus(`❌ Token ungültig oder ohne Berechtigung (Fehler ${r.status}). <button id="clr">Token neu eingeben</button>`);
+        document.getElementById("clr").onclick = () => { localSet("token",""); try{localStorage.removeItem("sr_token")}catch(e){} startRefresh(); };
+      } else setStatus("❌ Konnte die Aktualisierung nicht starten. Internetverbindung prüfen.");
+      return;
+    }
+    localSet("refreshSince", since);
+    poll(since);
+  }
+
+  async function poll(since){
+    btn.disabled = true;
+    const t0 = Date.now();
+    const tick = async () => {
+      const r = await gh(`/actions/workflows/refresh.yml/runs?per_page=1&created=%3E%3D${since}`).catch(()=>null);
+      const run = r && r.ok ? (await r.json()).workflow_runs?.[0] : null;
+      const min = Math.floor((Date.now()-t0)/60e3);
+      if (!run || run.status !== "completed"){
+        setStatus(`⏳ Claude recherchiert die Termine … (dauert meist 3–8 Minuten${min?`, läuft seit ${min} Min.`:""}). Du kannst die App solange schließen.`);
+        if (Date.now()-t0 < 25*60e3) return setTimeout(tick, 15e3);
+        btn.disabled = false; localSet("refreshSince",""); return setStatus("⚠️ Dauert ungewöhnlich lange. Später einfach neu laden.");
+      }
+      localSet("refreshSince","");
+      btn.disabled = false;
+      if (run.conclusion === "success"){
+        setStatus("✅ Fertig! Lade neue Termine …");
+        setTimeout(() => location.reload(), 40e3); // GitHub Pages braucht kurz zum Ausliefern
+      } else setStatus(`❌ Aktualisierung fehlgeschlagen. <a href="${run.html_url}" target="_blank" rel="noopener" style="color:var(--accent)">Details</a>`);
+    };
+    tick();
+  }
+
+  btn.onclick = startRefresh;
+  const pending = localGet("refreshSince");
+  if (pending && localGet("token") && Date.now() - Date.parse(pending) < 30*60e3) poll(pending);
+
+  render();
+  setInterval(renderList, 60e3);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
