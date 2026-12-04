@@ -5,15 +5,10 @@ Top-Events aus **CS2 (nur Majors)**, **Fußball** (Top-Spiele aus den 5 großen 
 mit Monatsübersicht, Countdown und allen Zeiten in **deutscher Zeit**.
 
 - Daten: `data.js`
-- Aktualisieren: nur auf Knopfdruck (Button in der App oder *Actions → Termine aktualisieren → Run workflow*).
-  Dann recherchiert Claude **Sonnet** die Termine neu, speichert `data.js` und veröffentlicht die Seite.
+- Aktualisieren: nur auf Knopfdruck über die Claude-Aufgabe **„Sport Radar aktualisieren“** (Claude-App → Run now,
+  oder Claude schreiben: „Aktualisiere Sport Radar“). Claude **Sonnet** recherchiert die Termine neu, speichert `data.js`
+  und pusht; der Push veröffentlicht die Seite automatisch. Läuft über das Claude-Abo, kein API-Key nötig.
 
-## Einmalige Einrichtung
-1. **Settings → Pages → Source: GitHub Actions**
-2. **Settings → Secrets and variables → Actions → New repository secret**, eines von beiden:
-   - `CLAUDE_CODE_OAUTH_TOKEN`: läuft über dein Claude-Abo, erzeugen mit `claude setup-token`
-   - `ANTHROPIC_API_KEY`: API-Schlüssel von console.anthropic.com (wird pro Nutzung abgerechnet)
-3. Für den Button in der App: einen **fine-grained Personal Access Token** anlegen
-   (GitHub → Settings → Developer settings → Fine-grained tokens), nur für dieses Repository,
-   Berechtigung **Actions: Read and write**. Beim ersten Tippen auf „Aktualisieren“ einfügen.
-   Er wird nur auf dem Handy gespeichert.
+## Optional: Aktualisieren per GitHub Actions
+Der Workflow `.github/workflows/refresh.yml` ist eine Alternative (Actions → Termine aktualisieren → Run workflow).
+Dafür braucht er ein Repository-Secret `CLAUDE_CODE_OAUTH_TOKEN` (erzeugen mit `claude setup-token`).

@@ -227,68 +227,26 @@ footer{color:var(--muted);font-size:11.5px;text-align:center;margin-top:24px;lin
     `Stand der Daten: ${new Date((window.SPORT_DATA_UPDATED||"")+"T12:00:00Z").toLocaleDateString("de-DE")}<br>` +
     `Termine und Uhrzeiten können sich ändern. „Alternative Medien“ = nicht im Free-TV.<br>⭐ = Top-Spiel`;
 
-  // ---------- Aktualisieren auf Knopfdruck ----------
-  // Startet den GitHub-Workflow "refresh.yml" (Claude Sonnet recherchiert neu und veröffentlicht die Seite).
-  // Der GitHub-Token (fine-grained, nur dieses Repo, Recht "Actions: Read and write") wird nur auf diesem Gerät gespeichert.
-  const repo = (() => {
-    const m = location.hostname.match(/^([^.]+)\.github\.io$/);
-    const name = location.pathname.split("/").filter(Boolean)[0];
-    return m && name ? `${m[1]}/${name}` : (localGet("repo") || "");
-  })();
+  // ---------- Aktualisieren ----------
+  // Die Termine werden von der Claude-Aufgabe "Sport Radar aktualisieren" neu recherchiert
+  // (nur auf Knopfdruck in der Claude-App, läuft über das Claude-Abo, kein Token nötig).
   const statusEl = document.getElementById("status"), btn = document.getElementById("refresh");
   const setStatus = (html) => { statusEl.hidden = !html; statusEl.innerHTML = html || ""; };
-  const gh = (path, opt={}) => fetch(`https://api.github.com/repos/${repo}${path}`, {...opt,
-    headers:{Accept:"application/vnd.github+json", Authorization:`Bearer ${localGet("token")}`, ...(opt.headers||{})}});
-
-  async function startRefresh(){
-    if (!repo){ setStatus("Aktualisieren funktioniert nur in der veröffentlichten Version (GitHub Pages)."); return; }
-    let token = localGet("token");
-    if (!token){
-      token = prompt("Einmalig: GitHub-Token einfügen (fine-grained, nur Repo „" + repo + "“, Recht „Actions: Read and write“). Er bleibt nur auf diesem Gerät.");
-      if (!token) return;
-      localSet("token", token.trim());
-    }
-    btn.disabled = true;
-    setStatus("⏳ Starte Aktualisierung …");
-    const since = new Date(Date.now() - 60e3).toISOString();
-    const r = await gh("/actions/workflows/refresh.yml/dispatches", {method:"POST", body:JSON.stringify({ref:"main"})}).catch(()=>null);
-    if (!r || r.status !== 204){
-      btn.disabled = false;
-      if (r && (r.status === 401 || r.status === 403 || r.status === 404)){
-        setStatus(`❌ Token ungültig oder ohne Berechtigung (Fehler ${r.status}). <button id="clr">Token neu eingeben</button>`);
-        document.getElementById("clr").onclick = () => { localSet("token",""); try{localStorage.removeItem("sr_token")}catch(e){} startRefresh(); };
-      } else setStatus("❌ Konnte die Aktualisierung nicht starten. Internetverbindung prüfen.");
-      return;
-    }
-    localSet("refreshSince", since);
-    poll(since);
-  }
-
-  async function poll(since){
-    btn.disabled = true;
-    const t0 = Date.now();
-    const tick = async () => {
-      const r = await gh(`/actions/workflows/refresh.yml/runs?per_page=1&created=%3E%3D${since}`).catch(()=>null);
-      const run = r && r.ok ? (await r.json()).workflow_runs?.[0] : null;
-      const min = Math.floor((Date.now()-t0)/60e3);
-      if (!run || run.status !== "completed"){
-        setStatus(`⏳ Claude recherchiert die Termine … (dauert meist 3–8 Minuten${min?`, läuft seit ${min} Min.`:""}). Du kannst die App solange schließen.`);
-        if (Date.now()-t0 < 25*60e3) return setTimeout(tick, 15e3);
-        btn.disabled = false; localSet("refreshSince",""); return setStatus("⚠️ Dauert ungewöhnlich lange. Später einfach neu laden.");
-      }
-      localSet("refreshSince","");
-      btn.disabled = false;
-      if (run.conclusion === "success"){
-        setStatus("✅ Fertig! Lade neue Termine …");
-        setTimeout(() => location.reload(), 40e3); // GitHub Pages braucht kurz zum Ausliefern
-      } else setStatus(`❌ Aktualisierung fehlgeschlagen. <a href="${run.html_url}" target="_blank" rel="noopener" style="color:var(--accent)">Details</a>`);
+  try { localStorage.removeItem("sr_token"); localStorage.removeItem("sr_refreshSince"); } catch(e) {}
+  btn.onclick = () => {
+    if (!statusEl.hidden) return setStatus("");
+    setStatus(`<b>So holst du neue Termine:</b><br>
+      1. In der <b>Claude-App</b> die Aufgabe <b>„Sport Radar aktualisieren“</b> starten (<i>Run now</i>)
+      – oder Claude schreiben: „Aktualisiere Sport Radar“.<br>
+      2. Nach ca. 5–10 Min. hier neu laden.<br>
+      <a href="https://claude.ai/code" target="_blank" rel="noopener" style="color:var(--accent)">Claude öffnen ↗</a>
+      <button id="reload">🔄 Jetzt neu laden</button>`);
+    document.getElementById("reload").onclick = async () => {
+      setStatus("⏳ Lade neue Termine …");
+      try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch(e) {}
+      location.reload();
     };
-    tick();
-  }
-
-  btn.onclick = startRefresh;
-  const pending = localGet("refreshSince");
-  if (pending && localGet("token") && Date.now() - Date.parse(pending) < 30*60e3) poll(pending);
+  };
 
   render();
   setInterval(renderList, 60e3);
